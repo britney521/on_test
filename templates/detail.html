@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Python世界{% endblock %}</title>
+    <link rel="icon" href="/static/picture/logo.png" type="image/x-icon">
+    <!-- 引入Bootstrap CSS -->
+    <link href="{% static 'css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/main.css' %}" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/font-awesome.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/shadowfox.css' %}">
+    <link rel="stylesheet" href="{% static 'css/codemirror.css' %}">
+    <style>
+        html, body {
+            margin: 0px;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .card-title {
+            font-size: 28px;
+            color: #48b400;
+        }
+
+        code[data-language="python"] {
+            /* 你的自定义样式 */
+            color: #ffc107;
+        }
+
+        .token.keyword.control.flow.python {
+            color: #00FF00; /* 例如，为 flow 控制关键字（如 def, return）设置绿色 */
+        }
+
+        textarea {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            color: #333;
+            background-color: #f8f8f8;
+        }
+
+        #fireworksContainer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        #canvas {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+
+</head>
+<body>
+<div id="alert-container" class="alert-container">
+    {% if messages %}
+        {% for msg in messages %}
+            <div class="alert">{{ msg }}</div>
+        {% endfor %}
+    {% endif %}
+</div>
+<div class="container">
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <div class="container-fluid">
+            <!-- 品牌名称 -->
+            <a class="navbar-brand" href="{% url 'index' %}"><img src="/static/picture/logo.png" style="width: 50%"></a>
+            <!-- 导航栏切换按钮 -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <!-- 导航栏链接 -->
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link {% if 'point' in request.path %} active_tab {% endif %}"
+                           href={% url 'point_list' %}><h3><i class="icon-book"></i>&nbsp;基础</h3>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'index' in request.path %} active_tab {% endif %}" aria-current="page"
+                           href="{% url 'index' %}"><h3><i class="icon-bar-chart"></i>&nbsp;题库</h3></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'exam' in request.path %} active_tab {% endif %}" aria-current="page"
+                           href="{% url 'exam_list' %}"><h3><i class="icon-desktop"></i>&nbsp;考试</h3></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'blog' in request.path %} active_tab {% endif %}" aria-current="page"
+                           href="{% url 'blog_list' %}"><h3><i class="icon-bookmark"></i>&nbsp;博客</h3></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'announcement' in request.path %} active_tab {% endif %}"
+                           aria-current="page" href="{% url 'announcement-detail' 1 %}"><h3><i class="icon-save"></i>&nbsp;公告
+                        </h3></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if '#' in request.path %} active_tab {% endif %}"
+                           aria-current="page" href="#"><h3><i class="icon-gift"></i>&nbsp;礼物墙
+                        </h3></a>
+                    </li>
+
+                </ul>
+                <!-- 用户头像和用户名 -->
+                {% if request.session.user %}
+                    <div class="dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            <img src="{{ request.session.user.avatar }}" alt="头像" width="30" height="30"
+                                 class="rounded-circle">
+                            {{ request.session.user.username }}
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                            <li><a class="dropdown-item" href="{% url 'edit_user' %}">个人资料</a></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li><a class="dropdown-item" href="{% url 'logout' %}">登出</a></li>
+                        </ul>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主体内容 -->
+    <div class="container mt-4">
+        <div class="row">
+            <div class="card col-md-6">
+                <div class="card-header">
+                    <h2>标题：{{ problem.title }}</h2>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">题目描述</h5>
+                    <p class="card-text">{{ problem.description }}</p>
+                    <h5 class="card-title">输入描述</h5>
+                    <p class="card-text">{{ problem.input_description }}</p>
+                    <h5 class="card-title">输出描述</h5>
+                    <p class="card-text">{{ problem.output_description }}</p>
+
+                </div>
+                <div class="card-footer text-muted">
+                    {% if problem.tags %}
+                        <strong>标签：</strong><span class="badge bg-info">{{ problem.tags }}</span>&nbsp;&nbsp;&nbsp;
+                    {% endif %}
+                    <strong>难度：</strong><span class="badge bg-danger">{{ problem.difficulty }}</span>&nbsp;&nbsp;&nbsp;
+                    <strong>积分：</strong><span class="badge bg-black">{{ problem.score }}</span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="code" class="form-label">输入您的代码</label>
+                    <textarea class="form-control" id="code" name="code" rows="10" placeholder="请输入您的代码"
+                              required>{{ submission.code }}</textarea>
+                </div>
+                {% if submission %}
+                    <button type="button" class="btn btn-primary" id="submit-btn" style="width: 200px;margin-top: 20px;"
+                            onclick="submit()" data-language="python">提交
+                    </button>
+                    <button type="button" class="btn btn-info" id="submit-btn" style="width: 200px;margin-top: 20px;"
+                            disabled data-language="python">您已经答对
+                    </button>
+                {% else %}
+                    <button type="button" class="btn btn-primary" id="submit-btn" style="width: 200px;margin-top: 20px;"
+                            onclick="submit()" data-language="python">提交
+                    </button>
+                {% endif %}
+                <!-- 显示测试案例结果 -->
+                <div id="test-results">
+                    <!-- 测试结果将通过JavaScript动态插入 -->
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="fireworksContainer">
+       <canvas id="fireworksCanvas"></canvas>
+    </div>
+
+</div>
+<!-- 引入Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'js/codemirror.js' %}"></script>
+
+<!-- 引入对应语言模式的脚本，例如JavaScript模式 -->
+<script src="{% static 'js/python.js' %}"></script>
+<script src="{% static 'js/fire.js' %}"></script>
+
+
+<script>
+    var editor = CodeMirror.fromTextArea(document.getElementById("code"), {
+        mode: {
+            name: "python",
+            version: 3,
+        },
+        lineNumbers: true,
+        extraKeys: {"Ctrl-Space": "autocomplete"},
+        indentUnit: 4,
+        indentWithTabs: true,
+        theme: "shadowfox"
+    });
+
+    function submit() {
+        const code = editor.getValue();
+        var btn = document.getElementById('submit-btn')
+        if (!code) {
+            alert('代码不能为空');
+            return false;
+        }
+
+        // 阻止当前form提交,发送ajax
+        btn.disabled = true;
+        // 编写 ajax 代码
+        $.ajax({
+            url: '{% url "submit_code" %}',
+            type: 'POST',
+            data: {
+                code: code,
+                id:{{ problem.id }},
+            },
+            success: function (response) {
+                if (response.result) {
+                    displayFireworks()
+                    setTimeout(function () {
+                        alert('提交代码成功')
+                        location.href =
+                        {% url 'index' %}
+                    }, 10000)
+
+                }
+                var testerrors = response.test_data
+                var errorhtml = '';
+                testerrors.forEach(function (error) {
+                    errorhtml += `<p style="color: red">测试案例输入${error.input} 不通过;预期输出${error.output}</p>`;
+                });
+                document.getElementById('test-results').innerHTML = errorhtml;
+                code.innerText = '请重新刷新'
+                code.disabled = false;
+            },
+            error: function (xhr, status, error) {
+                console.error('AJAX error:', error);
+                code.disabled = false;
+            }
+        });
+
+
+    }
+
+    // 触发烟花特效
+    canvas = document.getElementById('canvas');
+    window.addEventListener("resize", () => {
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+        cx = canvas.width / 2;
+        cy = canvas.height / 2;
+    });
+
+    // 显示烟花
+    function displayFireworks() {
+        animate()
+    }
+
+</script>
+
+</body>
+</html>
+

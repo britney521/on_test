@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+{% load static %}
+{% load custom_tags %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Python世界{% endblock %}</title>
+    <link rel="icon" href="/static/picture/logo.png" type="image/x-icon">
+    <!-- 引入Bootstrap CSS -->
+    <link href="{% static 'css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/main.css' %}" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/font-awesome.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/shadowfox.css' %}">
+    <link rel="stylesheet" href="{% static 'css/codemirror.css' %}">
+<style>
+     textarea {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            color: #333;
+            background-color: #f8f8f8;
+        }
+     .CodeMirror-sizer {
+         margin-left: 30px!important;
+     }
+</style>
+</head>
+<body>
+<div id="alert-container" class="alert-container">
+    {% if messages %}
+        {% for msg in messages %}
+            <div class="alert">{{ msg }}</div>
+        {% endfor %}
+    {% endif %}
+</div>
+<div class="container">
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <div class="container-fluid">
+            <!-- 品牌名称 -->
+            <a class="navbar-brand" href="{% url 'index' %}"><img src="/static/picture/logo.png" style="width: 50%"></a>
+            <!-- 导航栏切换按钮 -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <!-- 导航栏链接 -->
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link {% if 'point' in request.path %} active_tab {% endif %}"
+                           href={% url 'point_list' %}><h3><i class="icon-book"></i>&nbsp;基础</h3>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'index' in request.path %} active_tab {% endif %}" aria-current="page"
+                           href="{% url 'index' %}"><h3><i class="icon-bar-chart"></i>&nbsp;题库</h3></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'exam' in request.path %} active_tab {% endif %}" aria-current="page"
+                           href="{% url 'exam_list' %}"><h3><i class="icon-desktop"></i>&nbsp;考试</h3></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'blog' in request.path %} active_tab {% endif %}" aria-current="page"
+                           href="{% url 'blog_list' %}"><h3><i class="icon-bookmark"></i>&nbsp;博客</h3></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'announcement' in request.path %} active_tab {% endif %}"
+                           aria-current="page" href="{% url 'announcement-detail' 1 %}"><h3><i class="icon-save"></i>&nbsp;公告
+                        </h3></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if '#' in request.path %} active_tab {% endif %}"
+                           aria-current="page" href="#"><h3><i class="icon-gift"></i>&nbsp;礼物墙
+                        </h3></a>
+                    </li>
+
+                </ul>
+                <!-- 用户头像和用户名 -->
+                {% if request.session.user %}
+                    <div class="dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            <img src="{{ request.session.user.avatar }}" alt="头像" width="30" height="30"
+                                 class="rounded-circle">
+                            {{ request.session.user.username }}
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li><a class="dropdown-item" href="{% url 'logout' %}">登出</a></li>
+                        </ul>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主体内容 -->
+    <div class="container mt-4">
+        <div class="row">
+            <!-- 右侧倒计时 -->
+            <div class="col-md-4">
+                <h3 class="text-center mb-4">倒计时</h3>
+                <div class="text-center countdown" id="countdown" style="color: red">00:00</div>
+
+                <!-- 选择题 -->
+                <h5>选择题</h5>
+                <div class="d-flex flex-wrap mb-3">
+                    {% for question in choice_questions %}
+                        <a href="javascript:void(0);"
+                           onclick="showQuestion({{ forloop.counter }});"
+                           id="questionLink_{{ forloop.counter }}"
+                           class="btn btn-outline-primary btn-sm m-1">
+                            {{ forloop.counter }}
+                        </a>
+                    {% empty %}
+                        <span class="text-muted">暂无选择题</span>
+                    {% endfor %}
+                </div>
+
+                <!-- 填空题 -->
+                <h5>填空题</h5>
+                <div class="d-flex flex-wrap mb-3">
+                    {% for question in fill_blank_questions %}
+                        {% add_multiple forloop.counter choice_questions.count as fill_blank_value %}
+                        <a href="javascript:void(0);"
+                           onclick="showQuestion({{ forloop.counter }} + {{ choice_questions.count }});"
+                           id="questionLink_{{ fill_blank_value }}"
+                           class="btn btn-outline-primary btn-sm m-1">
+                            {{ fill_blank_value }}
+                        </a>
+                    {% empty %}
+                        <span class="text-muted">暂无填空题</span>
+                    {% endfor %}
+                </div>
+
+                <!-- 判断题 -->
+                <h5>判断题</h5>
+                <div class="d-flex flex-wrap mb-3">
+                    {% for question in true_false_questions %}
+                        {% add_multiple forloop.counter choice_questions.count fill_blank_questions.count as true_false_value %}
+                        <a href="javascript:void(0);"
+                           onclick="showQuestion({{ forloop.counter }} + {{ choice_questions.count }} + {{ fill_blank_questions.count }}); "
+                           id="questionLink_{{ true_false_value }}"
+                           class="btn btn-outline-primary btn-sm m-1">
+                            {{ true_false_value }}
+                        </a>
+                    {% empty %}
+                        <span class="text-muted">暂无判断题</span>
+                    {% endfor %}
+                </div>
+
+                <!-- 编程题 -->
+                <h5>编程题</h5>
+                <div class="d-flex flex-wrap mb-3">
+                    {% for question in programming_questions %}
+                        {% add_multiple forloop.counter choice_questions.count fill_blank_questions.count true_false_questions.count as programming_value %}
+                        <a href="javascript:void(0);"
+                           onclick="showQuestion({{ forloop.counter }} + {{ choice_questions.count }} + {{ fill_blank_questions.count }} + {{ true_false_questions.count }});"
+                           id="questionLink_{{ programming_value }}"
+                           class="btn btn-outline-primary btn-sm m-1">
+                            {{ programming_value }}
+                        </a>
+                    {% empty %}
+                        <span class="text-muted">暂无编程题</span>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex flex-wrap mb-3">
+                    <div>
+                        <a href="javascript:void(0);"
+                           class="btn btn-outline-primary btn-sm m-1 bg-success">
+                            xx
+                        </a>
+                        已答
+                    </div>
+                    <div>
+                        <a href="javascript:void(0);"
+                           class="btn btn-outline-primary btn-sm m-1 bg-primary">
+                            xx
+                        </a>
+                        当前
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- 左侧答题人信息和题目 -->
+            <div class="col-md-8">
+                <h3 class="text-center mb-4">答题人: {{ request.session.user.username }}</h3>
+                <div id="questionContainer" style="height: 500px">
+                    {% for question in questions %}
+                        <div id="question_{{ forloop.counter }}"
+                             class="card mb-3 {% if forloop.first %}d-block{% else %}d-none{% endif %}">
+                            <div class="card-body">
+                                <h5 class="card-title">题目 {{ forloop.counter }}: {{ question.title }}</h5>
+
+                                {% if question.question_type == '选择题' %}
+                                    <p class="card-text">类型: 选择题</p>
+                                    <div class="form-group">
+                                        {% for option in question.options %}
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio"
+                                                       name="question_{{ forloop.parentloop.counter }}"
+                                                       onchange="selectAnswer('{{ forloop.parentloop.counter }}','{{ option.name }}')"
+                                                       id="option_{{ option.name }}"
+                                                       value="{{ option.name }}">
+                                                <label class="form-check-label" for="option_{{ option.name }}">
+                                                    {{ option.name }}：{{ option.value }}
+                                                </label>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% elif question.question_type == '填空题' %}
+                                    <p class="card-text">类型: 填空题</p>
+                                    <input type="text" class="form-control" name="question_{{ forloop.counter }}"
+                                           placeholder="请输入答案"
+                                           onchange="selectAnswer('{{ forloop.counter }}',this.value)">
+                                {% elif question.question_type == '判断题' %}
+                                    <p class="card-text">类型: 判断题</p>
+                                    <div class="form-group">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio"
+                                                   name="question_{{ forloop.counter }}" id="true_{{ forloop.counter }}"
+                                                   value="true"
+                                                   onchange="selectAnswer('{{ forloop.counter }}', this.value)">
+                                            <label class="form-check-label"
+                                                   for="true_{{ forloop.counter }}">正确</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio"
+                                                   name="question_{{ forloop.counter }}"
+                                                   id="false_{{ forloop.counter }}"
+                                                   value="false"
+                                                   onchange="selectAnswer('{{ forloop.counter }}', this.value)">
+                                            <label class="form-check-label"
+                                                   for="false_{{ forloop.counter }}">错误</label>
+                                        </div>
+                                    </div>
+                                {% elif question.question_type == '编程题' %}
+                                    <p class="card-text">类型: 编程题</p>
+                                    <textarea class="form-control" name="question_{{ forloop.counter }}" rows="5"
+                                              id="code_{{ forloop.counter }}"
+                                              placeholder="请在此处编写代码"></textarea>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                    <!-- 上一题和下一题按钮 -->
+                    <div class="d-flex justify-content-between mt-4">
+                        <button class="btn btn-secondary" id="prevBtn" onclick="previousQuestion()" disabled>上一题
+                        </button>
+                        <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()">下一题</button>
+                    </div>
+                </div>
+
+            </div>
+
+
+        </div>
+
+        <div class="mt-4 text-center">
+            <button class="btn btn-success" onclick="confirmSubmission()">提交答案</button>
+            <a href="{% url 'exam_list' %}" class="btn btn-secondary">返回考试列表</a>
+        </div>
+    </div>
+
+
+
+
+</div>
+<!-- 引入Bootstrap JS -->
+
+<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'js/codemirror.js' %}"></script>
+
+<!-- 引入对应语言模式的脚本，例如JavaScript模式 -->
+<script src="{% static 'js/python.js' %}"></script>
+<script>
+
+    let answeredQuestions = {}; // 用于存储每道题的作答状态
+    let answers = {}; // 用于存储答案的对象
+    let editors = []; // 编程题 状态
+
+    document.querySelectorAll('textarea[id^="code_"]').forEach((textarea) => {
+        let editor = CodeMirror.fromTextArea(textarea, {
+            mode: {name: "python", version: 3},
+            lineNumbers: true,
+            extraKeys: {"Ctrl-Space": "autocomplete"},
+            indentUnit: 4,
+            indentWithTabs: true,
+            theme: "shadowfox",
+        });
+        const id = parseInt(textarea.name.split('_')[1])
+
+        editors.push({
+            editor: editor,
+            name: textarea.name, // 保存对应的 `name` 属性
+            id: id, // 保存对应的 ID
+        });
+
+        editor.on("change", function (event) {
+
+            console.log(id, event.getValue(), '写入答案');
+            selectAnswer(id, event.getValue());
+
+        });
+    });
+
+    // 倒计时脚本
+    var duration = {{ duration_in_seconds }}; // 将分钟转换为秒
+    var display = document.getElementById('countdown');
+
+    function startCountdown(duration) {
+        var timer = duration, hours, minutes, seconds;
+        setInterval(function () {
+            hours = parseInt(timer / 3600, 10);
+            minutes = parseInt((timer % 3600) / 60, 10);
+            seconds = parseInt(timer % 60, 10);
+
+            hours = hours < 10 ? "0" + hours : hours;
+            minutes = minutes < 10 ? "0" + minutes : minutes;
+            seconds = seconds < 10 ? "0" + seconds : seconds;
+
+            display.textContent = hours + ":" + minutes + ":" + seconds;
+
+            if (--timer < 0) {
+                alert("时间到！请提交答案。");
+                // 可以添加自动提交表单的代码
+            }
+        }, 1000);
+    }
+
+
+    window.onload = function () {
+        // 调用倒计时函数
+        startCountdown(duration);
+    };
+
+
+    let currentQuestionIndex = 1; // 初始题目索引
+    const totalQuestions = {{ questions.count }}; // 总题目数
+
+    function showQuestion(index) {
+        // 隐藏所有问题
+        const questions = document.querySelectorAll('.card.mb-3');
+        questions.forEach((question) => {
+            question.classList.add('d-none');
+        });
+
+        // 显示当前题目
+        const currentQuestion = document.getElementById('question_' + index);
+        if (currentQuestion) {
+            currentQuestion.classList.remove('d-none');
+        }
+
+        // 高亮左侧题目
+        const questionLinks = document.querySelectorAll('[id^="questionLink_"]');
+        questionLinks.forEach(link => {
+            link.classList.remove('active'); // 移除高亮
+        });
+        document.getElementById(`questionLink_${index}`).classList.add('active'); // 高亮当前题目
+
+        // 更新当前题目索引
+        currentQuestionIndex = index;
+        updateButtonState();
+    }
+
+    // 上一题
+    function previousQuestion() {
+        if (currentQuestionIndex > 1) {
+            showQuestion(currentQuestionIndex - 1);
+        }
+    }
+
+    // 下一题
+    function nextQuestion() {
+        if (currentQuestionIndex < totalQuestions) {
+            showQuestion(currentQuestionIndex + 1);
+        }
+    }
+
+    // 更新按钮状态
+    function updateButtonState() {
+        document.getElementById('prevBtn').disabled = (currentQuestionIndex <= 1);
+        document.getElementById('nextBtn').disabled = (currentQuestionIndex >= totalQuestions);
+    }
+
+
+    // 初始显示第一个问题
+    showQuestion(1);
+
+
+    // 示例：选择答案时
+    function selectAnswer(Id, answer) {
+        // 保存答案逻辑
+        answeredQuestions[Id] = true; // 标记为已作答
+        answers[`question_${Id}`] = answer;
+        // 遍历已作答的题目，更新样式
+        for (const questionId in answeredQuestions) {
+            const questionLink = document.getElementById(`questionLink_${Id}`);
+            if (answeredQuestions[Id] && answer) {
+                questionLink.classList.add('bg-success', 'text-white'); // 高亮已作答的题目（可自定义样式）
+            } else {
+                questionLink.classList.remove('bg-success', 'text-white'); // 移除高亮样式
+            }
+        }
+    }
+
+    // 提交答案
+    function confirmSubmission() {
+        const totalQuestions = {{ questions.count }}; // 总题目数
+        // 排除编程题后数量
+        const questioncount = totalQuestions - editors.length;
+        let unansweredQuestions = 0;
+
+
+        // 遍历每个问题，检查是否回答
+        for (let i = 1; i <= questioncount; i++) {
+            const questionType = document.querySelector(`#question_${i} .form-check-input`);
+
+            if (questionType) {
+                // 选择题和判断题
+                const checked = Array.from(document.querySelectorAll(`input[name="question_${i}"]:checked`));
+                if (checked.length > 0) {
+                    answers[`question_${i}`] = checked[0].value; // 获取选中的值
+                } else {
+                    unansweredQuestions++;
+                }
+            } else {
+                // 填空题和编程题
+                const answer = document.querySelector(`input[name="question_${i}"]`);
+                if (answer && answer.value.trim() !== '') {
+                    answers[`question_${i}`] = answer.value.trim(); // 获取答案
+                } else {
+                    unansweredQuestions++;
+                }
+            }
+        }
+
+        editors.forEach((item) => {
+            let content = item.editor.getValue();  // 获取编辑器内容
+            let name = item.name;                  // 获取对应的 `name`
+            if (content) {
+                console.log(name, content)
+                answers[name] = content;               // 将内容存储到对象中
+            } else {
+                console.log(name, content, '11111')
+                unansweredQuestions++;
+            }
+
+        });
+
+
+        // 提示用户未完成的题目数
+        if (unansweredQuestions > 0) {
+            const confirmation = confirm(`您还有 ${unansweredQuestions} 题未完成，是否确认提交？`);
+            if (confirmation) {
+                console.log(answers, 'answers')
+                answers.examid = {{ exam.id }}
+                    // 提交答案的逻辑
+                    submitAnswers(answers); // 提交答案
+                // 这里可以添加实际的提交逻辑，例如调用一个表单提交的函数
+            }
+        } else {
+            submitAnswers(answers); // 提交答案
+            // 这里可以添加实际的提交逻辑，例如调用一个表单提交的函数
+        }
+    }
+
+    // 提交答案
+    function submitAnswers(answers) {
+        fetch("{% url 'submit_exam' %}", { // 确保替换为您后端提交的 URL
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}' // 添加 CSRF token
+            },
+            body: JSON.stringify(answers) // 将答案对象转为 JSON 字符串
+        })
+            .then(response => {
+
+                if (response.ok) {
+                    return response.json();
+
+                } else {
+                    alert("提交失败，请稍后重试。");
+                }
+            }).then(
+            data => {
+                console.log(data)
+                alert(data.message);
+                window.location.href = "{% url 'exam_list' %}"; // 跳转到考试列表
+            }
+        )
+            .catch(error => {
+                console.error('Error:', error);
+                alert("提交失败，请稍后重试。");
+            });
+    }
+
+
+
+
+</script>
+</body>
+</html>
+
